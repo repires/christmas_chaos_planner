@@ -48,5 +48,12 @@ jobs:
     name: Deploy synced changes to Cloudflare Workers
     needs: sync
     if: needs.sync.outputs.synced == 'true'
+    # A called workflow can only get the permissions its caller job grants;
+    # the repo default token is read-only, so grant what the deploy job needs.
+    permissions:
+      contents: read
+      deployments: write
     uses: ./.github/workflows/deploy-cloudflare.yml
+    with:
+      ref: main
     secrets: inherit
