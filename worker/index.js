@@ -8,9 +8,8 @@ export class HouseDO extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.db = createDoSqliteAdapter(ctx.storage);
-    ctx.blockConcurrencyWhile(async () => {
-      migrate(this.db);
-    });
+    // Run schema migration synchronously before createHouseHandler (which queries `users` in House's constructor).
+    migrate(this.db);
     this.handler = createHouseHandler({
       db: this.db,
       env,
