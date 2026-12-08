@@ -1,0 +1,52 @@
+name: Sync Upstream (guilindner/christmas_chaos_planner)
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-upstream-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Merge upstream/main into fork main
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      synced: ${{ steps.merge.outputs.synced }}
+    steps:
+      - name: Checkout fork main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fetch and merge guilindner/christmas_chaos_planner main
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/guilindner/christmas_chaos_planner.git
+          git fetch upstream main
+
+          BEHIND=$(git rev-list --count HEAD..upstream/main)
+          if [ "$BEHIND" -eq 0 ]; then
+            echo "Already up to date with upstream/main."
+            echo "synced=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "Upstream has $BEHIND new commit(s); merging..."
+          git merge --no-edit upstream/main
+          git push origin main
+          echo "synced=true" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy synced changes to Cloudflare Workers
+    needs: sync
+    if: needs.sync.outputs.synced == 'true'
+    uses: ./.github/workflows/deploy-cloudflare.yml
+    secrets: inherit

@@ -265,4 +265,10 @@ test('Deployment config regression: wrangler.jsonc and GitHub Actions workflow',
   assert.match(workflow, /cloudflare\/wrangler-action@v3/);
   assert.match(workflow, /CLOUDFLARE_API_TOKEN/);
   assert.match(workflow, /CLOUDFLARE_ACCOUNT_ID/);
+  assert.match(workflow, /workflow_call:/);
+
+  const syncWorkflow = readFileSync(new URL('../.github/workflows/sync-upstream.yml', import.meta.url), 'utf8');
+  assert.match(syncWorkflow, /guilindner\/christmas_chaos_planner\.git/);
+  assert.match(syncWorkflow, /git merge --no-edit upstream\/main/);
+  assert.match(syncWorkflow, /uses:\s*\.\/\.github\/workflows\/deploy-cloudflare\.yml/);
 });
