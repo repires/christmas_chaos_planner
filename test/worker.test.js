@@ -262,7 +262,8 @@ test('Deployment config regression: wrangler.jsonc and GitHub Actions workflow',
   const workflow = readFileSync(new URL('../.github/workflows/deploy-cloudflare.yml', import.meta.url), 'utf8');
   assert.match(workflow, /npm test/);
   assert.match(workflow, /npm run build:worker/);
-  assert.match(workflow, /cloudflare\/wrangler-action@v3/);
+  assert.match(workflow, /cloudflare\/wrangler-action@v4/);
+  assert.match(workflow, /ref: \$\{\{ inputs\.ref \}\}/, 'deploy must check out the ref the sync caller passes');
   assert.match(workflow, /CLOUDFLARE_API_TOKEN/);
   assert.match(workflow, /CLOUDFLARE_ACCOUNT_ID/);
   assert.match(workflow, /workflow_call:/);
@@ -271,4 +272,7 @@ test('Deployment config regression: wrangler.jsonc and GitHub Actions workflow',
   assert.match(syncWorkflow, /guilindner\/christmas_chaos_planner\.git/);
   assert.match(syncWorkflow, /git merge --no-edit upstream\/main/);
   assert.match(syncWorkflow, /uses:\s*\.\/\.github\/workflows\/deploy-cloudflare\.yml/);
+  // A called workflow only gets the permissions its caller job grants (repo default token is read-only).
+  assert.match(syncWorkflow, /deployments:\s*write/, 'sync deploy job must grant deployments: write');
+  assert.match(syncWorkflow, /ref:\s*main/, 'sync must deploy main, not the pre-merge github.sha');
 });
